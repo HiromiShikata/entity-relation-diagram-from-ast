@@ -76,6 +76,11 @@ describe('npm packages refreshed by the weekly dependency update, as resolved in
     ['conventional-changelog-conventionalcommits', '10.4.1'],
   ];
 
+  test('package-lock.json resolves the direct devDependency "@babel/core" to version 8.1.3 at the top-level node_modules entry', () => {
+    const entry = packages['node_modules/@babel/core'];
+    expect(isRecord(entry) && entry.version).toBe('8.1.3');
+  });
+
   test.each(refreshedPackageMinimumVersionTestCases)(
     'package-lock.json resolves "%s" to at least version %s in every node_modules entry',
     (packageName, minimumVersion) => {
