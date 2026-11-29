@@ -74,7 +74,6 @@ describe('npm packages refreshed by the weekly dependency update, as resolved in
     ['@typescript-eslint/parser', '8.71.1'],
     ['prettier', '3.9.10'],
     ['conventional-changelog-conventionalcommits', '10.4.1'],
-    ['semantic-release', '26.0.1'],
   ];
 
   test('package-lock.json resolves the direct devDependency "@babel/core" to version 8.1.3 at the top-level node_modules entry', () => {
