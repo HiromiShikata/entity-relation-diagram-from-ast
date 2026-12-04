@@ -86,7 +86,6 @@
       "node-releases": "2.0.54",
       "baseline-browser-mapping": "2.11.20",
       "update-browserslist-db": "1.3.2"
-    },
-    "cross-spawn": "^7.1.0"
+    }
   }
 }
