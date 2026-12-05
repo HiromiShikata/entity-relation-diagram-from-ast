@@ -1,4 +1,5 @@
 // ./src/domain/usecases/GenerateEntityRelationDiagramUseCase.test.ts
+import { spawnSync } from 'node:child_process';
 import { GenerateEntityRelationDiagramUseCase } from './GenerateEntityRelationDiagramUseCase';
 import { EntityDefinitionRepository } from './adapter-interfaces/EntityDefinitionRepository';
 import { EntityDefinition } from '../entities/EntityDefinition';
@@ -173,10 +174,6 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
   });
 
   it('should render nullable and array references from the committed bin', async () => {
-    const {
-      GenerateEntityRelationDiagramUseCase:
-        BinGenerateEntityRelationDiagramUseCase,
-    } = require('../../../bin/domain/usecases/GenerateEntityRelationDiagramUseCase.js');
     const entityDefinitions = [
       {
         name: 'UserGroup',
@@ -202,12 +199,39 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
       { name: 'Group', properties: [] },
       { name: 'User', properties: [] },
     ];
-    const useCase = new BinGenerateEntityRelationDiagramUseCase({
-      findEntityDefinitions: async () => entityDefinitions,
-    });
+    const result = spawnSync(
+      process.execPath,
+      [
+        '-e',
+        `
+          const { GenerateEntityRelationDiagramUseCase } = require('./bin/domain/usecases/GenerateEntityRelationDiagramUseCase.js');
+          const entityDefinitions = JSON.parse(process.argv[1]);
+          const useCase = new GenerateEntityRelationDiagramUseCase({
+            findEntityDefinitions: async () => entityDefinitions,
+          });
+          useCase.run('test/path').then((output) => process.stdout.write(output));
+        `,
+        JSON.stringify(entityDefinitions),
+      ],
+      { encoding: 'utf8' },
+    );
 
-    await expect(useCase.run('test/path')).resolves.toContain(
-      '  UserGroup zero or many --o| Group : "n?"\n' +
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toEqual(
+      'erDiagram\n' +
+        '  UserGroup {\n' +
+        '    Group groupId\n' +
+        '    User users\n' +
+        '  }\n' +
+        '  Group {\n' +
+        '    \n' +
+        '  }\n' +
+        '  User {\n' +
+        '    \n' +
+        '  }\n' +
+        '\n' +
+        '  UserGroup zero or many --o| Group : "n?"\n' +
         '  UserGroup zero or many --o{ User : "n:n"',
     );
   });
