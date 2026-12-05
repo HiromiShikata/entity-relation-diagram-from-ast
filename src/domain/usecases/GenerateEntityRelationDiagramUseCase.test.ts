@@ -74,6 +74,7 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
               targetEntityDefinitionName: 'User',
               isUnique: false,
               isNullable: false,
+              isArray: false,
             },
             {
               isReference: true,
@@ -81,6 +82,7 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
               targetEntityDefinitionName: 'Group',
               isUnique: false,
               isNullable: false,
+              isArray: false,
             },
           ],
         },
@@ -102,6 +104,7 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
               targetEntityDefinitionName: 'User',
               isUnique: true,
               isNullable: false,
+              isArray: false,
             },
           ],
         },
@@ -144,10 +147,11 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
   });
   describe('entityPropertyDefinitionReferencedObjectToMermaidErDiagramString', () => {
     it.each`
-      entityName       | property                                                                                       | expected
-      ${'UserGroup'}   | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: false, isNullable: false }}  | ${'  UserGroup zero or many --1 User : "n?"'}
-      ${'UserGroup'}   | ${{ name: 'groupId', targetEntityDefinitionName: 'Group', isUnique: false, isNullable: true }} | ${'  UserGroup zero or many --o| Group : "n?"'}
-      ${'UserAddress'} | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: true, isNullable: false }}   | ${'  UserAddress zero or one --1 User : "1?"'}
+      entityName       | property                                                                                                       | expected
+      ${'UserGroup'}   | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: false, isNullable: false, isArray: false }}  | ${'  UserGroup zero or many --1 User : "n?"'}
+      ${'UserGroup'}   | ${{ name: 'groupId', targetEntityDefinitionName: 'Group', isUnique: false, isNullable: true, isArray: false }} | ${'  UserGroup zero or many --o| Group : "n?"'}
+      ${'UserAddress'} | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: true, isNullable: false, isArray: false }}   | ${'  UserAddress zero or one --1 User : "1?"'}
+      ${'UserGroup'}   | ${{ name: 'users', targetEntityDefinitionName: 'User', isUnique: true, isNullable: true, isArray: true }}      | ${'  UserGroup zero or many --o{ User : "n:n"'}
     `(
       'should return the correct string for $entityName.$property',
       ({
@@ -165,6 +169,46 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
         ](entityName, { ...property, isReference: true });
         expect(result).toEqual(expected);
       },
+    );
+  });
+
+  it('should render nullable and array references from the committed bin', async () => {
+    const {
+      GenerateEntityRelationDiagramUseCase:
+        BinGenerateEntityRelationDiagramUseCase,
+    } = require('../../../bin/domain/usecases/GenerateEntityRelationDiagramUseCase.js');
+    const entityDefinitions = [
+      {
+        name: 'UserGroup',
+        properties: [
+          {
+            isReference: true,
+            name: 'groupId',
+            targetEntityDefinitionName: 'Group',
+            isUnique: false,
+            isNullable: true,
+            isArray: false,
+          },
+          {
+            isReference: true,
+            name: 'users',
+            targetEntityDefinitionName: 'User',
+            isUnique: true,
+            isNullable: true,
+            isArray: true,
+          },
+        ],
+      },
+      { name: 'Group', properties: [] },
+      { name: 'User', properties: [] },
+    ];
+    const useCase = new BinGenerateEntityRelationDiagramUseCase({
+      findEntityDefinitions: async () => entityDefinitions,
+    });
+
+    await expect(useCase.run('test/path')).resolves.toContain(
+      '  UserGroup zero or many --o| Group : "n?"\n' +
+        '  UserGroup zero or many --o{ User : "n:n"',
     );
   });
 
