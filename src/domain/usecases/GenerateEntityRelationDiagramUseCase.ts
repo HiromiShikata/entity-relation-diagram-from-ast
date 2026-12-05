@@ -73,6 +73,8 @@ export class GenerateEntityRelationDiagramUseCase {
     const relationship = property.isUnique ? 'zero or one' : 'zero or many';
     const relationshipLabel = property.isUnique ? '1?' : 'n?';
 
-    return `  ${nullableEntity} ${relationship} --1 ${nonNullableEntity} : "${relationshipLabel}"`;
+    const targetRelationship = property.isNullable ? 'o|' : '1';
+
+    return `  ${nullableEntity} ${relationship} --${targetRelationship} ${nonNullableEntity} : "${relationshipLabel}"`;
   };
 }
