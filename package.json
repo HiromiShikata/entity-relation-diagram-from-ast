@@ -65,7 +65,7 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "dependencies": {
-    "ast-to-entity-definitions": "^3.5.1"
+    "ast-to-entity-definitions": "^3.6.0"
   },
   "overrides": {
     "ast-to-entity-definitions": {

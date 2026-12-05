@@ -1,4 +1,5 @@
 // ./src/domain/usecases/GenerateEntityRelationDiagramUseCase.test.ts
+import { spawnSync } from 'node:child_process';
 import { GenerateEntityRelationDiagramUseCase } from './GenerateEntityRelationDiagramUseCase';
 import { EntityDefinitionRepository } from './adapter-interfaces/EntityDefinitionRepository';
 import { EntityDefinition } from '../entities/EntityDefinition';
@@ -74,6 +75,7 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
               targetEntityDefinitionName: 'User',
               isUnique: false,
               isNullable: false,
+              isArray: false,
             },
             {
               isReference: true,
@@ -81,6 +83,7 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
               targetEntityDefinitionName: 'Group',
               isUnique: false,
               isNullable: false,
+              isArray: false,
             },
           ],
         },
@@ -102,6 +105,7 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
               targetEntityDefinitionName: 'User',
               isUnique: true,
               isNullable: false,
+              isArray: false,
             },
           ],
         },
@@ -144,10 +148,11 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
   });
   describe('entityPropertyDefinitionReferencedObjectToMermaidErDiagramString', () => {
     it.each`
-      entityName       | property                                                                                       | expected
-      ${'UserGroup'}   | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: false, isNullable: false }}  | ${'  UserGroup zero or many --1 User : "n?"'}
-      ${'UserGroup'}   | ${{ name: 'groupId', targetEntityDefinitionName: 'Group', isUnique: false, isNullable: true }} | ${'  UserGroup zero or many --o| Group : "n?"'}
-      ${'UserAddress'} | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: true, isNullable: false }}   | ${'  UserAddress zero or one --1 User : "1?"'}
+      entityName       | property                                                                                                       | expected
+      ${'UserGroup'}   | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: false, isNullable: false, isArray: false }}  | ${'  UserGroup zero or many --1 User : "n?"'}
+      ${'UserGroup'}   | ${{ name: 'groupId', targetEntityDefinitionName: 'Group', isUnique: false, isNullable: true, isArray: false }} | ${'  UserGroup zero or many --o| Group : "n?"'}
+      ${'UserAddress'} | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: true, isNullable: false, isArray: false }}   | ${'  UserAddress zero or one --1 User : "1?"'}
+      ${'UserGroup'}   | ${{ name: 'users', targetEntityDefinitionName: 'User', isUnique: true, isNullable: true, isArray: true }}      | ${'  UserGroup zero or many --o{ User : "n:n"'}
     `(
       'should return the correct string for $entityName.$property',
       ({
@@ -165,6 +170,69 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
         ](entityName, { ...property, isReference: true });
         expect(result).toEqual(expected);
       },
+    );
+  });
+
+  it('should render nullable and array references from the committed bin', async () => {
+    const entityDefinitions = [
+      {
+        name: 'UserGroup',
+        properties: [
+          {
+            isReference: true,
+            name: 'groupId',
+            targetEntityDefinitionName: 'Group',
+            isUnique: false,
+            isNullable: true,
+            isArray: false,
+          },
+          {
+            isReference: true,
+            name: 'users',
+            targetEntityDefinitionName: 'User',
+            isUnique: true,
+            isNullable: true,
+            isArray: true,
+          },
+        ],
+      },
+      { name: 'Group', properties: [] },
+      { name: 'User', properties: [] },
+    ];
+    const result = spawnSync(
+      process.execPath,
+      [
+        '-e',
+        `
+          const { GenerateEntityRelationDiagramUseCase } = require('./bin/domain/usecases/GenerateEntityRelationDiagramUseCase.js');
+          const entityDefinitions = JSON.parse(process.argv[1]);
+          const useCase = new GenerateEntityRelationDiagramUseCase({
+            findEntityDefinitions: async () => entityDefinitions,
+          });
+          useCase.run('test/path').then((output) => process.stdout.write(output));
+        `,
+        JSON.stringify(entityDefinitions),
+      ],
+      { encoding: 'utf8' },
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toEqual(
+      'erDiagram\n' +
+        '  UserGroup {\n' +
+        '    Group groupId\n' +
+        '    User users\n' +
+        '  }\n' +
+        '  Group {\n' +
+        '    \n' +
+        '  }\n' +
+        '  User {\n' +
+        '    \n' +
+        '  }\n' +
+        '\n' +
+        '  UserGroup zero or many --o| Group : "n?"\n' +
+        '  UserGroup zero or many --o{ User : "n:n"',
     );
   });
 

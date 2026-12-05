@@ -45,9 +45,13 @@ class GenerateEntityRelationDiagramUseCase {
         this.entityPropertyDefinitionReferencedObjectToMermaidErDiagramString = (entityName, property) => {
             const nullableEntity = entityName;
             const nonNullableEntity = property.targetEntityDefinitionName;
+            if (property.isArray) {
+                return `  ${nullableEntity} zero or many --o{ ${nonNullableEntity} : "n:n"`;
+            }
             const relationship = property.isUnique ? 'zero or one' : 'zero or many';
             const relationshipLabel = property.isUnique ? '1?' : 'n?';
-            return `  ${nullableEntity} ${relationship} --1 ${nonNullableEntity} : "${relationshipLabel}"`;
+            const targetRelationship = property.isNullable ? 'o|' : '1';
+            return `  ${nullableEntity} ${relationship} --${targetRelationship} ${nonNullableEntity} : "${relationshipLabel}"`;
         };
     }
 }

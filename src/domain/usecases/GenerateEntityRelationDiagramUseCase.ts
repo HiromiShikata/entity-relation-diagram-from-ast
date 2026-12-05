@@ -70,6 +70,10 @@ export class GenerateEntityRelationDiagramUseCase {
   ): string => {
     const nullableEntity = entityName;
     const nonNullableEntity = property.targetEntityDefinitionName;
+    if (property.isArray) {
+      return `  ${nullableEntity} zero or many --o{ ${nonNullableEntity} : "n:n"`;
+    }
+
     const relationship = property.isUnique ? 'zero or one' : 'zero or many';
     const relationshipLabel = property.isUnique ? '1?' : 'n?';
 

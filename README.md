@@ -66,6 +66,12 @@ erDiagram
   UserGroup zero or many --1 Group : "n?"
 ```
 
+Array reference properties are rendered as many-to-many relationships:
+
+```text
+  UserGroup zero or many --o{ User : "n:n"
+```
+
 ## Installation
 
 ```bash
