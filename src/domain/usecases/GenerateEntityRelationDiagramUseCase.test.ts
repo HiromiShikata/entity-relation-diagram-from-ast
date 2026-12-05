@@ -146,7 +146,7 @@ describe('GenerateEntityRelationDiagramUseCase', () => {
     it.each`
       entityName       | property                                                                                       | expected
       ${'UserGroup'}   | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: false, isNullable: false }}  | ${'  UserGroup zero or many --1 User : "n?"'}
-      ${'UserGroup'}   | ${{ name: 'groupId', targetEntityDefinitionName: 'Group', isUnique: false, isNullable: true }} | ${'  UserGroup zero or many --1 Group : "n?"'}
+      ${'UserGroup'}   | ${{ name: 'groupId', targetEntityDefinitionName: 'Group', isUnique: false, isNullable: true }} | ${'  UserGroup zero or many --o| Group : "n?"'}
       ${'UserAddress'} | ${{ name: 'userId', targetEntityDefinitionName: 'User', isUnique: true, isNullable: false }}   | ${'  UserAddress zero or one --1 User : "1?"'}
     `(
       'should return the correct string for $entityName.$property',
