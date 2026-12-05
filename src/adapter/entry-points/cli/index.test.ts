@@ -58,7 +58,7 @@ describe('commander program', () => {
   }
 
   Administrator zero or many --1 User : "n?"
-  User zero or many --1 User : "n?"
+  User zero or many --o| User : "n?"
   UserAddress zero or one --1 User : "1?"
   UserGroup zero or many --1 User : "n?"
   UserGroup zero or many --1 Group : "n?"`;
