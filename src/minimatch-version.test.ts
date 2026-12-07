@@ -61,17 +61,17 @@ describe('minimatch dependency version in package-lock.json', () => {
   const packageLockContent = fs.readFileSync(packageLockPath, 'utf-8');
   const parsed: unknown = JSON.parse(packageLockContent);
   const packages = getPackagesFromPackageLock(parsed);
-  const crossSpawnEntries = getMinimatchEntriesFromPackages(packages);
+  const minimatchEntries = getMinimatchEntriesFromPackages(packages);
 
   test('at least one node_modules/minimatch entry was found in package-lock.json', () => {
-    expect(crossSpawnEntries.length).toBeGreaterThan(0);
+    expect(minimatchEntries.length).toBeGreaterThan(0);
   });
 
-  const crossSpawnTestCases: Array<[string, string]> = crossSpawnEntries.map(
+  const minimatchTestCases: Array<[string, string]> = minimatchEntries.map(
     (entry): [string, string] => [entry.key, entry.version],
   );
 
-  test.each(crossSpawnTestCases)(
+  test.each(minimatchTestCases)(
     'resolved minimatch version for package-lock.json entry "%s" (%s) is outside the vulnerable range 11.0.8 to 11.0.9 (GHSA-3924-r96c-gp9w)',
     (_key, version) => {
       expect(isInsideVulnerableMinimatchRange(version)).toEqual(false);
