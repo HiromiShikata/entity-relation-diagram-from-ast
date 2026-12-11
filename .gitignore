@@ -175,3 +175,10 @@ dist
 
 .idea
 reports
+
+# Private keys and environment files
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
