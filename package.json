@@ -40,7 +40,7 @@
   },
   "homepage": "https://github.com/HiromiShikata/entity-relation-diagram-from-ast#readme",
   "devDependencies": {
-    "@babel/core": "8.1.4",
+    "@babel/core": "8.1.5",
     "@eslint/js": "10.0.1",
     "@semantic-release/commit-analyzer": "13.0.1",
     "@semantic-release/git": "^11.0.1",
@@ -58,34 +58,34 @@
     "jest": "^30.5.2",
     "jest-html-reporter": "^4.4.3",
     "jest-junit": "^17.0.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "semantic-release": "25.0.9",
     "ts-jest": "29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "dependencies": {
-    "ast-to-entity-definitions": "^3.6.0"
+    "ast-to-entity-definitions": "^3.6.2"
   },
   "overrides": {
     "ast-to-entity-definitions": {
-      "minimatch": "^11.0.1",
+      "minimatch": "^11.0.10",
       "rimraf": "^6.1.4"
     },
     "jest": {
-      "glob": "^14.0.2"
+      "glob": "^15.0.0"
     },
     "test-exclude": {
-      "minimatch": "^11.0.1",
-      "glob": "^14.0.2"
+      "minimatch": "^11.0.10",
+      "glob": "^15.0.0"
     },
     "@babel/helper-compilation-targets": {
-      "browserslist": "4.28.8",
-      "caniuse-lite": "1.0.30001810",
-      "electron-to-chromium": "1.5.420",
-      "node-releases": "2.0.54",
-      "baseline-browser-mapping": "2.11.20",
-      "update-browserslist-db": "1.3.2"
+      "browserslist": "4.29.6",
+      "caniuse-lite": "1.0.30001830",
+      "electron-to-chromium": "1.5.501",
+      "node-releases": "2.0.67",
+      "baseline-browser-mapping": "2.11.42",
+      "update-browserslist-db": "1.4.0"
     }
   }
 }
