@@ -67,6 +67,9 @@ CHECKS_FAILURE='{"total_count":1,"check_runs":[{"name":"test","status":"complete
 CHECKS_CANCELLED='{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"cancelled"}]}'
 CHECKS_EMPTY='{"total_count":0,"check_runs":[]}'
 CHECKS_PAGINATED='{"total_count":31,"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}'
+CHECKS_OWN_JOB_IN_PROGRESS='{"total_count":2,"check_runs":[{"name":"merge-approved-pull-request","status":"in_progress","conclusion":null},{"name":"test","status":"completed","conclusion":"success"}]}'
+CHECKS_SKIPPED='{"total_count":2,"check_runs":[{"name":"recheck-title","status":"completed","conclusion":"skipped"},{"name":"test","status":"completed","conclusion":"success"}]}'
+OWNER_DISMISSED_HEAD=$(review_json owner OWNER DISMISSED "$HEAD_SHA" 2026-12-18T12:00:00Z)
 
 # Each row: name|pull state|pull draft|pull head sha|reviews JSON array|check-runs JSON|expected merge (yes/no)|expected exit code
 cases=(
@@ -81,6 +84,9 @@ cases=(
 "no merge when a check run was cancelled|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_CANCELLED|no|0"
 "no merge when there are no check runs|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_EMPTY|no|0"
 "no merge when check runs list fewer runs than total_count|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PAGINATED|no|0"
+"merged while the merge job's own check run is in progress|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_OWN_JOB_IN_PROGRESS|yes|0"
+"merged when a check run was skipped and the rest passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_SKIPPED|yes|0"
+"no merge when the owner's latest review is dismissed after an approval|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_DISMISSED_HEAD]|$CHECKS_PASSED|no|0"
 "no merge when the pull request is a draft|open|true|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
 "no merge when the pull request is closed|closed|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
 "no merge when the pull request head differs from HEAD_SHA|open|false|$OLD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
