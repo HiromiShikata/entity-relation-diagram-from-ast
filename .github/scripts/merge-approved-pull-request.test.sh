@@ -17,8 +17,16 @@ cat > "$ROOT/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 set -u
 echo "$*" >> "$FIX/gh.log"
-case "$*" in
-  "api --paginate repos/$REPO/pulls/"*"/reviews")
+paginate=no
+call="$*"
+case "$call" in
+  *"--paginate "*)
+    paginate=yes
+    call="${call/--paginate /}"
+    ;;
+esac
+case "$call" in
+  "api repos/$REPO/pulls/"*"/reviews")
     cat "$FIX/reviews.json"
     ;;
   "api repos/$REPO/commits/$HEAD_SHA/pulls")
@@ -29,7 +37,15 @@ case "$*" in
       echo "simulated check-runs failure" >&2
       exit "$(cat "$FIX/check_runs_exit")"
     fi
-    cat "$FIX/check_runs.json"
+    total=$(jq '.total_count' "$FIX/check_runs.json")
+    if [ "$total" -le 30 ]; then
+      cat "$FIX/check_runs.json"
+    elif [ "$paginate" = yes ]; then
+      jq -c '{total_count, check_runs: .check_runs[:30]}' "$FIX/check_runs.json"
+      jq -c '{total_count, check_runs: .check_runs[30:]}' "$FIX/check_runs.json"
+    else
+      jq -c '{total_count, check_runs: .check_runs[:30]}' "$FIX/check_runs.json"
+    fi
     ;;
   "api repos/$REPO/pulls/"*)
     cat "$FIX/pull.json"
@@ -69,6 +85,11 @@ CHECKS_EMPTY='{"total_count":0,"check_runs":[]}'
 CHECKS_PAGINATED='{"total_count":31,"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}'
 CHECKS_OWN_JOB_IN_PROGRESS='{"total_count":2,"check_runs":[{"name":"merge-approved-pull-request","status":"in_progress","conclusion":null},{"name":"test","status":"completed","conclusion":"success"}]}'
 CHECKS_SKIPPED='{"total_count":2,"check_runs":[{"name":"recheck-title","status":"completed","conclusion":"skipped"},{"name":"test","status":"completed","conclusion":"success"}]}'
+CHECKS_31_PASSED_RUNS=""
+for run_index in $(seq 1 31); do
+  CHECKS_31_PASSED_RUNS+="${CHECKS_31_PASSED_RUNS:+,}{\"name\":\"check-$run_index\",\"status\":\"completed\",\"conclusion\":\"success\"}"
+done
+CHECKS_31_PASSED="{\"total_count\":31,\"check_runs\":[$CHECKS_31_PASSED_RUNS]}"
 OWNER_DISMISSED_HEAD=$(review_json owner OWNER DISMISSED "$HEAD_SHA" 2026-12-18T12:00:00Z)
 
 # Each row: name|pull state|pull draft|pull head sha|reviews JSON array|check-runs JSON|expected merge (yes/no)|expected exit code
@@ -86,6 +107,7 @@ cases=(
 "no merge when check runs list fewer runs than total_count|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PAGINATED|no|0"
 "merged while the merge job's own check run is in progress|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_OWN_JOB_IN_PROGRESS|yes|0"
 "merged when a check run was skipped and the rest passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_SKIPPED|yes|0"
+"merged when all 31 paginated check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_31_PASSED|yes|0"
 "no merge when the owner's latest review is dismissed after an approval|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_DISMISSED_HEAD]|$CHECKS_PASSED|no|0"
 "no merge when the pull request is a draft|open|true|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
 "no merge when the pull request is closed|closed|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
