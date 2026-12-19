@@ -48,7 +48,15 @@ case "$call" in
     fi
     ;;
   "api repos/$REPO/commits/$HEAD_SHA/status")
-    cat "$FIX/status.json"
+    count=$(jq '.statuses | length' "$FIX/status.json")
+    if [ "$count" -le 30 ]; then
+      cat "$FIX/status.json"
+    elif [ "$paginate" = yes ]; then
+      jq -c '{state, statuses: .statuses[:30]}' "$FIX/status.json"
+      jq -c '{state, statuses: .statuses[30:]}' "$FIX/status.json"
+    else
+      jq -c '{state, statuses: .statuses[:30]}' "$FIX/status.json"
+    fi
     ;;
   "api repos/$REPO/pulls/"*)
     cat "$FIX/pull.json"
@@ -89,6 +97,16 @@ STATUSES_NONE='{"state":"success","statuses":[]}'
 STATUSES_FAILURE='{"state":"failure","statuses":[{"context":"ci/circleci: build-lint-test","state":"failure"}]}'
 STATUSES_PENDING='{"state":"pending","statuses":[{"context":"ci/circleci: build-lint-test","state":"pending"}]}'
 STATUSES_SUCCESS='{"state":"success","statuses":[{"context":"ci/circleci: build-lint-test","state":"success"}]}'
+STATUSES_31_LAST_FAILURE_RUNS=""
+for status_index in $(seq 1 30); do
+  STATUSES_31_LAST_FAILURE_RUNS+="${STATUSES_31_LAST_FAILURE_RUNS:+,}{\"context\":\"ci/check-$status_index\",\"state\":\"success\"}"
+done
+STATUSES_31_LAST_FAILURE="{\"state\":\"failure\",\"statuses\":[$STATUSES_31_LAST_FAILURE_RUNS,{\"context\":\"ci/check-31\",\"state\":\"failure\"}]}"
+STATUSES_31_ALL_SUCCESS_RUNS=""
+for status_index in $(seq 1 31); do
+  STATUSES_31_ALL_SUCCESS_RUNS+="${STATUSES_31_ALL_SUCCESS_RUNS:+,}{\"context\":\"ci/check-$status_index\",\"state\":\"success\"}"
+done
+STATUSES_31_ALL_SUCCESS="{\"state\":\"success\",\"statuses\":[$STATUSES_31_ALL_SUCCESS_RUNS]}"
 CHECKS_PAGINATED='{"total_count":31,"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}'
 CHECKS_OWN_JOB_IN_PROGRESS='{"total_count":2,"check_runs":[{"name":"merge-approved-pull-request","status":"in_progress","conclusion":null},{"name":"test","status":"completed","conclusion":"success"}]}'
 CHECKS_SKIPPED='{"total_count":2,"check_runs":[{"name":"recheck-title","status":"completed","conclusion":"skipped"},{"name":"test","status":"completed","conclusion":"success"}]}'
@@ -123,6 +141,8 @@ cases=(
 "no merge when a commit status is pending while check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_PENDING|no|0"
 "merged when a commit status succeeded and check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_SUCCESS|yes|0"
 "merged when there are no commit statuses and check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|yes|0"
+"no merge when the 31st commit status on page two failed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_31_LAST_FAILURE|no|0"
+"merged when all 31 commit statuses across two pages succeeded|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_31_ALL_SUCCESS|yes|0"
 )
 
 # Sets LAST_RC, LAST_OUT and LAST_MERGED for the stubbed run of the script.
