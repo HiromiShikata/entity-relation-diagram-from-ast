@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/patches"
-          git format-patch --stdout "$(cat "$RUNNER_TEMP/base-sha")..HEAD" > "$RUNNER_TEMP/patches/format.mbox"
+          git format-patch --stdout "$(cat "$RUNNER_TEMP/base-sha")..HEAD" -- . ':(exclude).github' > "$RUNNER_TEMP/patches/format.mbox"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: format-patches

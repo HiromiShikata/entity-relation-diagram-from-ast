@@ -1,28 +1,27 @@
 name: Automerge
 
 on:
-  schedule:
-    - cron: 0 * * * *
-  pull_request_target:
+  pull_request_review:
     types:
-      - opened
-      - synchronized
-      - reopened
-      - edited
-      - labeled
-      - unlabeled
-      - ready_for_review
+      - submitted
+  pull_request:
+    types:
+      - synchronize
 
 permissions:
   contents: read
 
 jobs:
   automerge:
+    if: github.event_name == 'pull_request_review'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     permissions:
-      contents: read
-      pull-requests: read
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: automerge-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
@@ -31,5 +30,29 @@ jobs:
         with:
           token: ${{ github.token }}
           merge-method: rebase
-          pull-request: ${{ github.event.inputs.pull-request }}
-          dry-run: true
+          dry-run: false
+  disable-automerge-on-new-commit:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: disable-automerge-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Disable auto-merge carried over from an earlier approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          AUTO_MERGE_REQUEST=$(gh pr view "$PR_NUMBER" -R "$REPO" --json autoMergeRequest --jq '.autoMergeRequest // empty')
+          if [ -n "$AUTO_MERGE_REQUEST" ]; then
+            gh pr merge "$PR_NUMBER" -R "$REPO" --disable-auto
+          fi

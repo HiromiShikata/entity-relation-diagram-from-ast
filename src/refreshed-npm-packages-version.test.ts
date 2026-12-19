@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { isBelowMinimumVersion } from './semver-minimum-version';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -40,28 +41,6 @@ const getPackageLockEntriesOfPackage = (
       }
       return { key, version: entry.version };
     });
-
-const toComparableNumber = (
-  majorPart: number,
-  minorPart: number,
-  patchPart: number,
-): number => majorPart * 1000000 + minorPart * 1000 + patchPart;
-
-const toComparableVersionNumber = (version: string): number => {
-  const [major, minor, patch] = version
-    .split('.')
-    .map((part) => parseInt(part, 10));
-  return toComparableNumber(major, minor, patch);
-};
-
-const isBelowMinimumVersion = (
-  version: string,
-  minimumVersion: string,
-): boolean =>
-  !(
-    toComparableVersionNumber(version) >=
-    toComparableVersionNumber(minimumVersion)
-  );
 
 describe('npm packages refreshed by the weekly dependency update, as resolved in package-lock.json', () => {
   const packageLockPath = path.join(__dirname, '..', 'package-lock.json');
