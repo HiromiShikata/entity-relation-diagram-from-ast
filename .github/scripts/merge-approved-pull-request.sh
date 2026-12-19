@@ -55,7 +55,7 @@ handle_pull_request() {
     return 0
   fi
 
-  status_problems=$(gh api "repos/$REPO/commits/$HEAD_SHA/status" | jq -r '[.statuses[] | select(.state != "success") | "\(.context) is \(.state)"] | join(", ")')
+  status_problems=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/status" | jq -rs '[.[].statuses[] | select(.state != "success") | "\(.context) is \(.state)"] | join(", ")')
   if [ -n "$status_problems" ]; then
     echo "skip pull request $number: commit status $status_problems"
     return 0

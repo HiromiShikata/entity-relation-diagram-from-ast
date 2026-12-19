@@ -8,6 +8,7 @@ on:
     workflows: ['Request merge check']
     types:
       - completed
+  status:
 
 permissions:
   contents: read
@@ -21,7 +22,7 @@ jobs:
       pull-requests: write
       checks: read
     concurrency:
-      group: merge-approved-${{ github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
+      group: merge-approved-${{ github.event.workflow_run.head_sha || github.event.check_suite.head_sha || github.event.sha }}
       cancel-in-progress: true
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -35,5 +36,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.check_suite.head_sha || github.event.sha }}
         run: bash .github/scripts/merge-approved-pull-request.sh
