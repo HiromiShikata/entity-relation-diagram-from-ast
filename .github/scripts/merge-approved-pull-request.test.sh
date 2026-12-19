@@ -61,7 +61,7 @@ case "$call" in
   "api repos/$REPO/pulls/"*)
     cat "$FIX/pull.json"
     ;;
-  "pr merge "*" -R $REPO --rebase --match-head-commit $HEAD_SHA")
+  "pr merge "*" -R $REPO --squash --match-head-commit $HEAD_SHA")
     echo "$*" >> "$FIX/merged.log"
     ;;
   *)
