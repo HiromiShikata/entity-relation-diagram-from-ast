@@ -47,6 +47,9 @@ case "$call" in
       jq -c '{total_count, check_runs: .check_runs[:30]}' "$FIX/check_runs.json"
     fi
     ;;
+  "api repos/$REPO/commits/$HEAD_SHA/status")
+    cat "$FIX/status.json"
+    ;;
   "api repos/$REPO/pulls/"*)
     cat "$FIX/pull.json"
     ;;
@@ -82,6 +85,10 @@ CHECKS_IN_PROGRESS='{"total_count":1,"check_runs":[{"name":"test","status":"in_p
 CHECKS_FAILURE='{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"failure"}]}'
 CHECKS_CANCELLED='{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"cancelled"}]}'
 CHECKS_EMPTY='{"total_count":0,"check_runs":[]}'
+STATUSES_NONE='{"state":"success","statuses":[]}'
+STATUSES_FAILURE='{"state":"failure","statuses":[{"context":"ci/circleci: build-lint-test","state":"failure"}]}'
+STATUSES_PENDING='{"state":"pending","statuses":[{"context":"ci/circleci: build-lint-test","state":"pending"}]}'
+STATUSES_SUCCESS='{"state":"success","statuses":[{"context":"ci/circleci: build-lint-test","state":"success"}]}'
 CHECKS_PAGINATED='{"total_count":31,"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}'
 CHECKS_OWN_JOB_IN_PROGRESS='{"total_count":2,"check_runs":[{"name":"merge-approved-pull-request","status":"in_progress","conclusion":null},{"name":"test","status":"completed","conclusion":"success"}]}'
 CHECKS_SKIPPED='{"total_count":2,"check_runs":[{"name":"recheck-title","status":"completed","conclusion":"skipped"},{"name":"test","status":"completed","conclusion":"success"}]}'
@@ -94,31 +101,36 @@ OWNER_DISMISSED_HEAD=$(review_json owner OWNER DISMISSED "$HEAD_SHA" 2026-12-18T
 
 # Each row: name|pull state|pull draft|pull head sha|reviews JSON array|check-runs JSON|expected merge (yes/no)|expected exit code
 cases=(
-"merged when owner approved the head and every check passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|yes|0"
-"no merge when the owner's latest review requests changes|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_CHANGES_HEAD]|$CHECKS_PASSED|no|0"
-"no merge when another owner requests changes|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OTHER_OWNER_CHANGES_HEAD]|$CHECKS_PASSED|no|0"
-"no merge when the owner's latest review is a comment after the approval|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_COMMENTED_HEAD]|$CHECKS_PASSED|no|0"
-"no merge when only a contributor approved the head|open|false|$HEAD_SHA|[$CONTRIBUTOR_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
-"no merge when the owner approved an older commit|open|false|$HEAD_SHA|[$OWNER_APPROVED_OLD]|$CHECKS_PASSED|no|0"
-"no merge when a check run is in progress|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_IN_PROGRESS|no|0"
-"no merge when a check run failed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_FAILURE|no|0"
-"no merge when a check run was cancelled|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_CANCELLED|no|0"
-"no merge when there are no check runs|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_EMPTY|no|0"
-"no merge when check runs list fewer runs than total_count|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PAGINATED|no|0"
-"merged while the merge job's own check run is in progress|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_OWN_JOB_IN_PROGRESS|yes|0"
-"merged when a check run was skipped and the rest passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_SKIPPED|yes|0"
-"merged when all 31 paginated check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_31_PASSED|yes|0"
-"no merge when the owner's latest review is dismissed after an approval|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_DISMISSED_HEAD]|$CHECKS_PASSED|no|0"
-"no merge when the pull request is a draft|open|true|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
-"no merge when the pull request is closed|closed|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
-"no merge when the pull request head differs from HEAD_SHA|open|false|$OLD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
+"merged when owner approved the head and every check passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|yes|0"
+"no merge when the owner's latest review requests changes|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_CHANGES_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when another owner requests changes|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OTHER_OWNER_CHANGES_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when the owner's latest review is a comment after the approval|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_COMMENTED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when only a contributor approved the head|open|false|$HEAD_SHA|[$CONTRIBUTOR_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when the owner approved an older commit|open|false|$HEAD_SHA|[$OWNER_APPROVED_OLD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when a check run is in progress|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_IN_PROGRESS|$STATUSES_NONE|no|0"
+"no merge when a check run failed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_FAILURE|$STATUSES_NONE|no|0"
+"no merge when a check run was cancelled|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_CANCELLED|$STATUSES_NONE|no|0"
+"no merge when there are no check runs|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_EMPTY|$STATUSES_NONE|no|0"
+"no merge when check runs list fewer runs than total_count|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PAGINATED|$STATUSES_NONE|no|0"
+"merged while the merge job's own check run is in progress|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_OWN_JOB_IN_PROGRESS|$STATUSES_NONE|yes|0"
+"merged when a check run was skipped and the rest passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_SKIPPED|$STATUSES_NONE|yes|0"
+"merged when all 31 paginated check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_31_PASSED|$STATUSES_NONE|yes|0"
+"no merge when the owner's latest review is dismissed after an approval|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD,$OWNER_DISMISSED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when the pull request is a draft|open|true|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when the pull request is closed|closed|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when the pull request head differs from HEAD_SHA|open|false|$OLD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|no|0"
+"no merge when a commit status failed while check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_FAILURE|no|0"
+"no merge when a commit status is pending while check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_PENDING|no|0"
+"merged when a commit status succeeded and check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_SUCCESS|yes|0"
+"merged when there are no commit statuses and check runs passed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|$STATUSES_NONE|yes|0"
 )
 
 # Sets LAST_RC, LAST_OUT and LAST_MERGED for the stubbed run of the script.
 run_case() {
-  local state="$1" draft="$2" pr_head="$3" reviews="$4" checks="$5"
+  local state="$1" draft="$2" pr_head="$3" reviews="$4" checks="$5" statuses="$6"
   local fix
   fix=$(mktemp -d "$ROOT/case.XXXXXX")
+  printf '%s' "$statuses" > "$fix/status.json"
   printf '[%s]' "$(pull_json "$state" "$draft" "$pr_head")" > "$fix/pulls.json"
   pull_json "$state" "$draft" "$pr_head" > "$fix/pull.json"
   printf '%s' "$reviews" > "$fix/reviews.json"
@@ -142,8 +154,8 @@ if [ ! -f "$SCRIPT" ]; then
 fi
 
 for row in "${cases[@]}"; do
-  IFS='|' read -r name state draft pr_head reviews checks want_merge want_rc <<< "$row"
-  run_case "$state" "$draft" "$pr_head" "$reviews" "$checks"
+  IFS='|' read -r name state draft pr_head reviews checks statuses want_merge want_rc <<< "$row"
+  run_case "$state" "$draft" "$pr_head" "$reviews" "$checks" "$statuses"
   if [ "$LAST_MERGED" = "$want_merge" ] && [ "$LAST_RC" = "$want_rc" ]; then
     if [ "$want_merge" = no ] && [ -z "$LAST_OUT" ]; then
       echo "FAIL $name: no log line naming the reason"
@@ -159,7 +171,7 @@ for row in "${cases[@]}"; do
 done
 
 CHECK_RUNS_EXIT=1
-run_case open false "$HEAD_SHA" "[$OWNER_APPROVED_HEAD]" "$CHECKS_PASSED"
+run_case open false "$HEAD_SHA" "[$OWNER_APPROVED_HEAD]" "$CHECKS_PASSED" "$STATUSES_NONE"
 unset CHECK_RUNS_EXIT
 if [ "$LAST_RC" != 0 ] && [ "$LAST_MERGED" = no ]; then
   echo "PASS gh check-runs failure exits non-zero and merges nothing"
