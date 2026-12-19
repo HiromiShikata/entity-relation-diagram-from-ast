@@ -42,7 +42,8 @@ handle_pull_request() {
   fi
 
   check_summary=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs" | jq -r '
-    if (.check_runs | length) == 0 then "none"
+    if .total_count != (.check_runs | length) then "not-passed"
+    elif (.check_runs | length) == 0 then "none"
     elif all(.check_runs[]; .status == "completed" and .conclusion == "success") then "passed"
     else "not-passed" end')
   if [ "$check_summary" != passed ]; then
