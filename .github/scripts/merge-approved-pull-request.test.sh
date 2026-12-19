@@ -61,11 +61,12 @@ OTHER_OWNER_CHANGES_HEAD=$(review_json owner2 OWNER CHANGES_REQUESTED "$HEAD_SHA
 CONTRIBUTOR_APPROVED_HEAD=$(review_json contributor CONTRIBUTOR APPROVED "$HEAD_SHA" 2026-12-18T10:00:00Z)
 OWNER_APPROVED_OLD=$(review_json owner OWNER APPROVED "$OLD_SHA" 2026-12-18T10:00:00Z)
 
-CHECKS_PASSED='{"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}'
-CHECKS_IN_PROGRESS='{"check_runs":[{"name":"test","status":"in_progress","conclusion":null}]}'
-CHECKS_FAILURE='{"check_runs":[{"name":"test","status":"completed","conclusion":"failure"}]}'
-CHECKS_CANCELLED='{"check_runs":[{"name":"test","status":"completed","conclusion":"cancelled"}]}'
-CHECKS_EMPTY='{"check_runs":[]}'
+CHECKS_PASSED='{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}'
+CHECKS_IN_PROGRESS='{"total_count":1,"check_runs":[{"name":"test","status":"in_progress","conclusion":null}]}'
+CHECKS_FAILURE='{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"failure"}]}'
+CHECKS_CANCELLED='{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"cancelled"}]}'
+CHECKS_EMPTY='{"total_count":0,"check_runs":[]}'
+CHECKS_PAGINATED='{"total_count":31,"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}'
 
 # Each row: name|pull state|pull draft|pull head sha|reviews JSON array|check-runs JSON|expected merge (yes/no)|expected exit code
 cases=(
@@ -79,6 +80,7 @@ cases=(
 "no merge when a check run failed|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_FAILURE|no|0"
 "no merge when a check run was cancelled|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_CANCELLED|no|0"
 "no merge when there are no check runs|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_EMPTY|no|0"
+"no merge when check runs list fewer runs than total_count|open|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PAGINATED|no|0"
 "no merge when the pull request is a draft|open|true|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
 "no merge when the pull request is closed|closed|false|$HEAD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
 "no merge when the pull request head differs from HEAD_SHA|open|false|$OLD_SHA|[$OWNER_APPROVED_HEAD]|$CHECKS_PASSED|no|0"
