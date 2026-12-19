@@ -34,3 +34,11 @@ test.each(semverMinimumVersionTestCases)(
     expect(isBelowMinimumVersion(version, minimumVersion)).toBe(expected);
   },
 );
+
+test('isBelowMinimumVersion throws an error naming a malformed version', () => {
+  expect(() => isBelowMinimumVersion('8.71', '8.71.1')).toThrow('8.71');
+});
+
+test('isBelowMinimumVersion throws an error naming a malformed minimum version', () => {
+  expect(() => isBelowMinimumVersion('8.71.1', '8.71')).toThrow('8.71');
+});
