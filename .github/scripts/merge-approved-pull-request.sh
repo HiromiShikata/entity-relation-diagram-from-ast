@@ -55,6 +55,12 @@ handle_pull_request() {
     return 0
   fi
 
+  status_problems=$(gh api "repos/$REPO/commits/$HEAD_SHA/status" | jq -r '[.statuses[] | select(.state != "success") | "\(.context) is \(.state)"] | join(", ")')
+  if [ -n "$status_problems" ]; then
+    echo "skip pull request $number: commit status $status_problems"
+    return 0
+  fi
+
   gh pr merge "$number" -R "$REPO" --rebase --match-head-commit "$HEAD_SHA"
   echo "merged pull request $number at $HEAD_SHA"
 }
