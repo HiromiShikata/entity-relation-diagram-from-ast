@@ -41,10 +41,12 @@ handle_pull_request() {
     return 0
   fi
 
-  check_summary=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs" | jq -r '
-    (.check_runs | map(select(.name != "merge-approved-pull-request"))) as $listed
-    | (.check_runs | map(select(.name == "merge-approved-pull-request")) | length) as $self
-    | if (.total_count - $self) != ($listed | length) then "not-passed"
+  check_summary=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/check-runs" | jq -rs '
+    (map(.check_runs) | add // []) as $runs
+    | .[0].total_count as $total
+    | ($runs | map(select(.name != "merge-approved-pull-request"))) as $listed
+    | ($runs | map(select(.name == "merge-approved-pull-request")) | length) as $self
+    | if ($total - $self) != ($listed | length) then "not-passed"
       elif ($listed | length) == 0 then "none"
       elif all($listed[]; .status == "completed" and (.conclusion == "success" or .conclusion == "skipped")) then "passed"
       else "not-passed" end')
