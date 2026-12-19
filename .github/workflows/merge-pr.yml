@@ -1,47 +1,19 @@
 name: Merge approved pull request
 
 on:
-  pull_request_review:
-    types:
-      - submitted
-      - dismissed
   check_suite:
     types:
       - completed
-  workflow_dispatch:
-    inputs:
-      pull-request:
-        description: Number of the pull request to evaluate
-        type: string
-        required: true
+  workflow_run:
+    workflows: ['Request merge check']
+    types:
+      - completed
 
 permissions:
   contents: read
 
 jobs:
-  request-merge-check:
-    if: github.event_name == 'pull_request_review'
-    runs-on: ubuntu-latest
-    timeout-minutes: 7
-    permissions:
-      actions: write
-      contents: read
-    concurrency:
-      group: request-merge-check-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    steps:
-      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-      - name: Ask the default-branch workflow to evaluate the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh workflow run merge-pr.yml -R "$REPO" --ref "$DEFAULT_BRANCH" -f pull-request="$PR_NUMBER"
   merge-approved-pull-request:
-    if: github.event_name != 'pull_request_review'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     permissions:
@@ -49,7 +21,7 @@ jobs:
       pull-requests: write
       checks: read
     concurrency:
-      group: merge-approved-${{ github.event.inputs.pull-request || github.event.check_suite.head_sha }}
+      group: merge-approved-${{ github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
       cancel-in-progress: true
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -63,13 +35,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PULL_REQUEST: ${{ github.event.inputs.pull-request }}
-          CHECK_SUITE_HEAD: ${{ github.event.check_suite.head_sha }}
-        run: |
-          set -euo pipefail
-          if [ -n "$PULL_REQUEST" ]; then
-            HEAD_SHA=$(gh api "repos/$REPO/pulls/$PULL_REQUEST" --jq '.head.sha')
-          else
-            HEAD_SHA="$CHECK_SUITE_HEAD"
-          fi
-          HEAD_SHA="$HEAD_SHA" bash .github/scripts/merge-approved-pull-request.sh
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
+        run: bash .github/scripts/merge-approved-pull-request.sh

@@ -1,0 +1,23 @@
+name: Request merge check
+
+on:
+  pull_request_review:
+    types:
+      - submitted
+      - dismissed
+
+permissions: {}
+
+jobs:
+  record-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions: {}
+    concurrency:
+      group: request-merge-check-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - run: echo "review event recorded for pull request ${{ github.event.pull_request.number }}"
