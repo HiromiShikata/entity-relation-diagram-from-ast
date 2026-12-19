@@ -61,7 +61,7 @@ handle_pull_request() {
     return 0
   fi
 
-  gh pr merge "$number" -R "$REPO" --rebase --match-head-commit "$HEAD_SHA"
+  gh pr merge "$number" -R "$REPO" --squash --match-head-commit "$HEAD_SHA"
   echo "merged pull request $number at $HEAD_SHA"
 }
 
