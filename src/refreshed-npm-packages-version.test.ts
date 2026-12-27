@@ -49,15 +49,15 @@ describe('npm packages refreshed by the weekly dependency update, as resolved in
   const packages = getPackagesFromPackageLock(parsed);
 
   const refreshedPackageMinimumVersionTestCases: Array<[string, string]> = [
-    ['@typescript-eslint/eslint-plugin', '8.71.1'],
-    ['@typescript-eslint/parser', '8.71.1'],
-    ['prettier', '3.9.10'],
-    ['conventional-changelog-conventionalcommits', '10.4.1'],
+    ['@typescript-eslint/eslint-plugin', '8.76.0'],
+    ['@typescript-eslint/parser', '8.76.0'],
+    ['prettier', '3.10.3'],
+    ['conventional-changelog-conventionalcommits', '10.4.3'],
   ];
 
-  test('package-lock.json resolves the direct devDependency "@babel/core" to version 8.1.7 at the top-level node_modules entry', () => {
+  test('package-lock.json resolves the direct devDependency "@babel/core" to version 8.1.9 at the top-level node_modules entry', () => {
     const entry = packages['node_modules/@babel/core'];
-    expect(isRecord(entry) && entry.version).toBe('8.1.7');
+    expect(isRecord(entry) && entry.version).toBe('8.1.9');
   });
 
   test.each(refreshedPackageMinimumVersionTestCases)(
