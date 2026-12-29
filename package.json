@@ -47,8 +47,8 @@
     "@semantic-release/npm": "14.0.1",
     "@semantic-release/release-notes-generator": "15.0.1",
     "@types/jest": "^30.0.0",
-    "@typescript-eslint/eslint-plugin": "8.76.0",
-    "@typescript-eslint/parser": "8.76.0",
+    "@typescript-eslint/eslint-plugin": "8.77.0",
+    "@typescript-eslint/parser": "8.77.0",
     "@typescript/native": "npm:typescript@^7.1.2",
     "conventional-changelog-conventionalcommits": "^10.4.3",
     "eslint": "10.17.0",
@@ -69,15 +69,15 @@
   },
   "overrides": {
     "ast-to-entity-definitions": {
-      "minimatch": "^11.0.13",
-      "rimraf": "^6.1.5"
+      "minimatch": "^11.0.22",
+      "rimraf": "^6.1.6"
     },
     "jest": {
-      "glob": "^15.0.3"
+      "glob": "^15.0.10"
     },
     "test-exclude": {
-      "minimatch": "^11.0.13",
-      "glob": "^15.0.3"
+      "minimatch": "^11.0.22",
+      "glob": "^15.0.10"
     },
     "@babel/helper-compilation-targets": {
       "browserslist": "4.30.0",

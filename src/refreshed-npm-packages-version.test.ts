@@ -49,8 +49,8 @@ describe('npm packages refreshed by the weekly dependency update, as resolved in
   const packages = getPackagesFromPackageLock(parsed);
 
   const refreshedPackageMinimumVersionTestCases: Array<[string, string]> = [
-    ['@typescript-eslint/eslint-plugin', '8.76.0'],
-    ['@typescript-eslint/parser', '8.76.0'],
+    ['@typescript-eslint/eslint-plugin', '8.77.0'],
+    ['@typescript-eslint/parser', '8.77.0'],
     ['prettier', '3.10.3'],
     ['conventional-changelog-conventionalcommits', '10.4.3'],
   ];
